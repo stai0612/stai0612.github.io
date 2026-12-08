@@ -1,3 +1,5 @@
+var LINE_CHANNEL_ACCESS_TOKEN = 'PASTE_YOUR_LINE_CHANNEL_ACCESS_TOKEN_HERE';
+
 function doPost(e) {
   try {
     var payload = JSON.parse(e.postData.contents);
@@ -19,18 +21,15 @@ function doPost(e) {
 }
 
 function replyToLine_(replyToken, text) {
-  var channelAccessToken = PropertiesService.getScriptProperties()
-    .getProperty('SddF7rx/1xOz/cvw81Lspn7MP35Q0m1BRYe+SNDnYHxL96PUU5vrazh31xBna8p5pU+OXS6Iv5FhJY1wKAT78VfczKsrUkN1iOjB2hBqyTOlm8rpFjwqBUetsILG/eD+BnElvp6xmR8O7l06g1iB4QdB04t89/1O/w1cDnyilFU=');
-
-  if (!channelAccessToken) {
-    throw new Error('請先設定 LINE_CHANNEL_ACCESS_TOKEN Script Property');
+  if (LINE_CHANNEL_ACCESS_TOKEN === 'PASTE_YOUR_LINE_CHANNEL_ACCESS_TOKEN_HERE') {
+    throw new Error('請在程式碼中填入 LINE_CHANNEL_ACCESS_TOKEN');
   }
 
   var response = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/reply', {
     method: 'post',
     contentType: 'application/json',
     headers: {
-      Authorization: 'Bearer ' + channelAccessToken
+      Authorization: 'Bearer ' + LINE_CHANNEL_ACCESS_TOKEN
     },
     payload: JSON.stringify({
       replyToken: replyToken,
