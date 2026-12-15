@@ -647,9 +647,17 @@
         if (event.data.ok) {
           selectedSlot = null;
           updateSelection();
-          showStatus(bookingStatus, event.data.notificationSent === false
-            ? '預約已完成，但通知 Email 寄送失敗，請聯絡管理者。'
-            : '預約成功！已通知管理者。', event.data.notificationSent === false ? 'error' : 'success');
+          const notificationSent = event.data.notificationSent === true;
+          const notificationFailed = event.data.notificationSent === false;
+          showStatus(
+            bookingStatus,
+            notificationSent
+              ? '已寄出預約信件給管理者'
+              : notificationFailed
+                ? '預約已完成，但通知 Email 寄送失敗，請聯絡管理者。'
+                : '預約已完成，但無法確認通知 Email 是否寄出，請聯絡管理者。',
+            notificationSent ? 'success' : 'error'
+          );
           loadAvailability();
         } else {
           updateSelection();
