@@ -29,6 +29,11 @@ function setupReservations() {
   console.log('預約試算表：' + spreadsheet.getUrl());
 }
 
+function authorizeReservationEmail() {
+  const remainingQuota = MailApp.getRemainingDailyQuota();
+  console.log('每日剩餘 Email 寄送額度：' + remainingQuota);
+}
+
 function doGet(e) {
   const callback = e && e.parameter && e.parameter.callback;
   const response = getAvailability(e);
@@ -98,7 +103,7 @@ function doPost(e) {
 
   return HtmlService.createHtmlOutput(
     '<!doctype html><html><head><meta charset="utf-8"></head><body><script>' +
-    'parent.postMessage(' + JSON.stringify({
+    'top.postMessage(' + JSON.stringify({
       type: 'reservation-result',
       token: token,
       ok: Boolean(result && result.ok),

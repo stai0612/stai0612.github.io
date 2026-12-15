@@ -638,7 +638,7 @@
       }, 30000);
 
       function onResult(event) {
-        if (event.source !== submitFrame.contentWindow || !event.data || event.data.token !== token) return;
+        if (!event.data || event.data.type !== 'reservation-result' || event.data.token !== token) return;
         window.clearTimeout(timeout);
         window.removeEventListener('message', onResult);
         form.remove();
