@@ -317,6 +317,15 @@
       font-size: .72rem;
     }
 
+    .column-time-slot option.booked-option {
+      background: #2f704a;
+      color: #fff;
+    }
+
+    .column-time-slot option:disabled {
+      opacity: 1;
+    }
+
     .booking-footer {
       display: flex;
       justify-content: space-between;
@@ -543,19 +552,29 @@
 
           SLOT_TYPES.forEach((slot) => {
             const slotKey = `${key}_${slot.id}`;
-            const unavailable = isPast(date, slot.start) || bookedSlots.has(slotKey);
+            const isBooked = bookedSlots.has(slotKey);
+            const isExpired = isPast(date, slot.start);
             const option = new Option(
-              `${slot.label}${isPast(date, slot.start) ? '（已過期）' : bookedSlots.has(slotKey) ? '（已預約）' : ''}`,
+              `${slot.label}${isExpired ? '（已過期）' : isBooked ? ' 已預約' : ''}`,
               slot.id,
               false,
               selectedSlot === slotKey
             );
-            option.disabled = unavailable;
+            if (isBooked) {
+              option.className = 'booked-option';
+              option.style.backgroundColor = '#2f704a';
+              option.style.color = '#fff';
+            }
+            option.disabled = isExpired;
             select.add(option);
           });
           select.addEventListener('change', () => {
             selectedDate = key;
-            selectedSlot = select.value ? `${key}_${select.value}` : null;
+            const slotKey = `${key}_${select.value}`;
+            const slot = SLOT_TYPES.find((item) => item.id === select.value);
+            const unavailable = !slot || isPast(date, slot.start) || bookedSlots.has(slotKey);
+            selectedSlot = !unavailable ? slotKey : null;
+            if (unavailable) select.value = '';
             updateSelection();
             renderCalendar();
           });
