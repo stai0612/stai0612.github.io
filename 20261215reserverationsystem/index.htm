@@ -728,11 +728,50 @@
 
       const timeout = window.setTimeout(() => {
         window.removeEventListener('message', onResult);
-        confirmButton.textContent = '確認預約';
-        updateSelection();
-        showStatus(bookingStatus, '預約服務沒有回應，請重新載入時段後確認預約狀態。', 'error');
         form.remove();
+        verifySlotWasReserved(date, slot, token);
       }, 30000);
+
+      function verifySlotWasReserved(reservedDate, reservedSlot, reservationToken) {
+        const callback = `reservationVerify${Date.now()}${reservationToken}`;
+        const script = document.createElement('script');
+        const verifyTimeout = window.setTimeout(() => {
+          cleanup();
+          confirmButton.textContent = '確認預約';
+          updateSelection();
+          showStatus(bookingStatus, '預約服務沒有回應，請重新載入時段後確認預約狀態。', 'error');
+        }, 15000);
+
+        function cleanup() {
+          window.clearTimeout(verifyTimeout);
+          delete window[callback];
+          script.remove();
+        }
+
+        window[callback] = (result) => {
+          cleanup();
+          confirmButton.textContent = '確認預約';
+          const slotKey = `${reservedDate}_${reservedSlot}`;
+          if (result && result.ok && (result.booked || []).includes(slotKey)) {
+            selectedSlot = null;
+            updateSelection();
+            showStatus(bookingStatus, '預約已完成（服務回應延遲），但無法確認通知 Email 是否寄出。', 'success');
+            loadAvailability();
+            return;
+          }
+          updateSelection();
+          showStatus(bookingStatus, '預約服務沒有回應，請重新載入時段後確認預約狀態。', 'error');
+        };
+
+        script.onerror = () => {
+          cleanup();
+          confirmButton.textContent = '確認預約';
+          updateSelection();
+          showStatus(bookingStatus, '預約服務沒有回應，請重新載入時段後確認預約狀態。', 'error');
+        };
+        script.src = `${GAS_WEB_APP_URL}?action=availability&weekStart=${encodeURIComponent(dateKey(weekStart))}&callback=${callback}&_=${Date.now()}`;
+        document.head.append(script);
+      }
 
       function onResult(event) {
         if (!event.data || event.data.type !== 'reservation-result' || event.data.token !== token) return;
