@@ -296,9 +296,12 @@
 
     .time-field {
       display: grid;
-      min-width: 260px;
+      width: min(100%, 360px);
+      margin-top: 16px;
       gap: 7px;
     }
+
+    .time-field[hidden] { display: none; }
 
     .booking-footer {
       display: flex;
@@ -329,7 +332,7 @@
       .week-nav { gap: 8px; }
       .week-title { font-size: .95rem; }
       .booking-footer { align-items: stretch; flex-direction: column; }
-      .time-field { min-width: 0; }
+      .time-field { width: 100%; }
       .confirm-button { width: 100%; }
     }
   </style>
@@ -393,13 +396,14 @@
       </div>
       <div id="calendarStatus" class="loading" role="status" aria-live="polite">正在載入預約時段…</div>
 
+      <div id="timeField" class="time-field" hidden>
+        <label for="timeSlot">時段區間（24小時制）</label>
+        <select id="timeSlot">
+          <option value="">請選擇時段</option>
+        </select>
+      </div>
+
       <div class="booking-footer">
-        <div class="time-field">
-          <label for="timeSlot">預約時段（24小時制）</label>
-          <select id="timeSlot" disabled>
-            <option value="">請先選擇日期</option>
-          </select>
-        </div>
         <p id="selectionSummary" class="selection">請選擇日期與時段</p>
         <button id="confirmBooking" class="primary confirm-button" type="button" disabled>確認預約</button>
       </div>
@@ -430,6 +434,7 @@
     const confirmButton = document.getElementById('confirmBooking');
     const selectionSummary = document.getElementById('selectionSummary');
     const submitFrame = document.getElementById('submitFrame');
+    const timeField = document.getElementById('timeField');
     const timeSlot = document.getElementById('timeSlot');
 
     let guest = null;
@@ -534,14 +539,14 @@
     function populateTimeSlots() {
       timeSlot.replaceChildren();
       if (!selectedDate) {
-        timeSlot.disabled = true;
+        timeField.hidden = true;
         timeSlot.add(new Option('請先選擇日期', ''));
         return;
       }
 
+      timeField.hidden = false;
       const [year, month, day] = selectedDate.split('-').map(Number);
       const date = new Date(year, month - 1, day);
-      timeSlot.disabled = false;
       timeSlot.add(new Option('請選擇時段', ''));
       SLOT_TYPES.forEach((slot) => {
         const key = `${selectedDate}_${slot.id}`;
