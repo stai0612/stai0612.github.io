@@ -1,9 +1,45 @@
 const ADMIN_EMAIL = '10358009@gm.ptivs.tn.edu.tw';
 const SHEET_NAME = '預約資料';
 const SLOT_START_HOURS = {
+  h09: 9,
+  h10: 10,
+  h11: 11,
+  h12: 12,
+  h13: 13,
+  h14: 14,
+  h15: 15,
+  h16: 16,
+  h17: 17,
+  h18: 18,
+  h19: 19,
+  h20: 20,
   morning: 9,
   afternoon: 13,
   evening: 18
+};
+
+const LEGACY_SLOT_ALIASES = {
+  morning: 'h09',
+  afternoon: 'h13',
+  evening: 'h18'
+};
+
+const SLOT_LABELS = {
+  h09: '09:00~10:00',
+  h10: '10:00~11:00',
+  h11: '11:00~12:00',
+  h12: '12:00~13:00',
+  h13: '13:00~14:00',
+  h14: '14:00~15:00',
+  h15: '15:00~16:00',
+  h16: '16:00~17:00',
+  h17: '17:00~18:00',
+  h18: '18:00~19:00',
+  h19: '19:00~20:00',
+  h20: '20:00~21:00',
+  morning: '09:00~10:00（舊時段）',
+  afternoon: '13:00~14:00（舊時段）',
+  evening: '18:00~19:00（舊時段）'
 };
 
 function setupReservations() {
@@ -67,8 +103,11 @@ function getAvailability(e) {
       rows.forEach((row) => {
         const date = row[0];
         const slot = row[1];
-        if (date >= firstDay && date < lastDay && SLOT_START_HOURS[slot] !== undefined) {
-          booked.push(date + '_' + slot);
+        if (date >= firstDay && date < lastDay) {
+          const normalizedSlot = LEGACY_SLOT_ALIASES[slot] || slot;
+          if (SLOT_START_HOURS[normalizedSlot] !== undefined) {
+            booked.push(date + '_' + normalizedSlot);
+          }
         }
       });
     }
@@ -139,7 +178,10 @@ function reserveSlot(booking) {
     const lastRow = sheet.getLastRow();
     if (lastRow > 1) {
       const existing = sheet.getRange(2, 2, lastRow - 1, 2).getDisplayValues();
-      const isTaken = existing.some((row) => row[0] === booking.date && row[1] === booking.slot);
+      const isTaken = existing.some((row) =>
+        row[0] === booking.date &&
+        (LEGACY_SLOT_ALIASES[row[1]] || row[1]) === (LEGACY_SLOT_ALIASES[booking.slot] || booking.slot)
+      );
       if (isTaken) return { ok: false, error: '這個時段剛被預約，請重新選擇其他時段。' };
     }
 
@@ -159,15 +201,14 @@ function reserveSlot(booking) {
 }
 
 function sendAdminNotification(booking) {
-  const slotLabels = { morning: '早上', afternoon: '下午', evening: '晚上' };
   MailApp.sendEmail({
     to: ADMIN_EMAIL,
-    subject: '新預約通知：' + booking.date + ' ' + slotLabels[booking.slot],
+    subject: '新預約通知：' + booking.date + ' ' + SLOT_LABELS[booking.slot],
     body: [
       '收到一筆新的線上預約：',
       '',
       '日期：' + booking.date,
-      '時段：' + slotLabels[booking.slot],
+      '時段：' + SLOT_LABELS[booking.slot],
       '姓名：' + booking.name,
       '電話：' + booking.phone,
       'Email：' + booking.email,
