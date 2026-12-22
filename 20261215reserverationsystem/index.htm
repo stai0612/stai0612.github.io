@@ -294,14 +294,28 @@
     .date-slot.selected { border-color: #b9d8c0; background: var(--green-soft); color: #245c3b; }
     .date-slot.past { border-color: var(--gray-soft); background: var(--gray-soft); color: #858b83; cursor: not-allowed; }
 
-    .time-field {
-      display: grid;
-      width: min(100%, 360px);
-      margin-top: 16px;
-      gap: 7px;
+    .date-column {
+      min-height: 112px;
+      padding: 10px 6px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      text-align: center;
     }
 
-    .time-field[hidden] { display: none; }
+    .date-column:last-child { border-right: 0; }
+    .date-column:nth-last-child(-n + 7) { border-bottom: 0; }
+
+    .date-slot {
+      width: 100%;
+      min-height: 66px;
+    }
+
+    .column-time-slot {
+      margin-top: 8px;
+      min-height: 38px;
+      padding: 7px 4px;
+      font-size: .72rem;
+    }
 
     .booking-footer {
       display: flex;
@@ -332,7 +346,6 @@
       .week-nav { gap: 8px; }
       .week-title { font-size: .95rem; }
       .booking-footer { align-items: stretch; flex-direction: column; }
-      .time-field { width: 100%; }
       .confirm-button { width: 100%; }
     }
   </style>
@@ -396,13 +409,6 @@
       </div>
       <div id="calendarStatus" class="loading" role="status" aria-live="polite">正在載入預約時段…</div>
 
-      <div id="timeField" class="time-field" hidden>
-        <label for="timeSlot">時段區間（24小時制）</label>
-        <select id="timeSlot">
-          <option value="">請選擇時段</option>
-        </select>
-      </div>
-
       <div class="booking-footer">
         <p id="selectionSummary" class="selection">請選擇日期與時段</p>
         <button id="confirmBooking" class="primary confirm-button" type="button" disabled>確認預約</button>
@@ -434,8 +440,6 @@
     const confirmButton = document.getElementById('confirmBooking');
     const selectionSummary = document.getElementById('selectionSummary');
     const submitFrame = document.getElementById('submitFrame');
-    const timeField = document.getElementById('timeField');
-    const timeSlot = document.getElementById('timeSlot');
 
     let guest = null;
     let weekStart = getMonday(new Date());
@@ -500,21 +504,28 @@
 
       const secondCorner = document.createElement('div');
       secondCorner.className = 'calendar-cell time-heading';
-      secondCorner.textContent = '選擇';
+      secondCorner.textContent = '時段區間';
       calendar.append(secondCorner);
 
       dates.forEach((date) => {
         const key = dateKey(date);
+        const column = document.createElement('div');
+        column.className = 'date-column';
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'calendar-cell date-slot';
+        button.className = 'date-slot';
         button.textContent = formatDate(date, { month: 'numeric', day: 'numeric' });
         button.setAttribute('aria-label', `${formatDate(date, { year: 'numeric', month: 'long', day: 'numeric' })}`);
+        const select = document.createElement('select');
+        select.className = 'column-time-slot';
+        select.setAttribute('aria-label', `${formatDate(date, { month: 'long', day: 'numeric' })}時段區間`);
+        select.add(new Option('請選擇時段', ''));
 
         const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 21);
         if (Date.now() >= dayStart.getTime()) {
           button.classList.add('past');
           button.disabled = true;
+          select.disabled = true;
         } else {
           button.classList.add('available');
           if (selectedDate === key) {
@@ -527,45 +538,33 @@
             selectedDate = key;
             selectedSlot = null;
             updateSelection();
-            populateTimeSlots();
+            renderCalendar();
+          });
+
+          SLOT_TYPES.forEach((slot) => {
+            const slotKey = `${key}_${slot.id}`;
+            const unavailable = isPast(date, slot.start) || bookedSlots.has(slotKey);
+            const option = new Option(
+              `${slot.label}${isPast(date, slot.start) ? '（已過期）' : bookedSlots.has(slotKey) ? '（已預約）' : ''}`,
+              slot.id,
+              false,
+              selectedSlot === slotKey
+            );
+            option.disabled = unavailable;
+            select.add(option);
+          });
+          select.addEventListener('change', () => {
+            selectedDate = key;
+            selectedSlot = select.value ? `${key}_${select.value}` : null;
+            updateSelection();
             renderCalendar();
           });
         }
-        calendar.append(button);
+        column.append(button, select);
+        calendar.append(column);
       });
       calendarStatus.hidden = true;
     }
-
-    function populateTimeSlots() {
-      timeSlot.replaceChildren();
-      if (!selectedDate) {
-        timeField.hidden = true;
-        timeSlot.add(new Option('請先選擇日期', ''));
-        return;
-      }
-
-      timeField.hidden = false;
-      const [year, month, day] = selectedDate.split('-').map(Number);
-      const date = new Date(year, month - 1, day);
-      timeSlot.add(new Option('請選擇時段', ''));
-      SLOT_TYPES.forEach((slot) => {
-        const key = `${selectedDate}_${slot.id}`;
-        const unavailable = isPast(date, slot.start) || bookedSlots.has(key);
-        const option = new Option(
-          `${slot.label}${isPast(date, slot.start) ? '（已過期）' : bookedSlots.has(key) ? '（已預約）' : ''}`,
-          slot.id,
-          false,
-          selectedSlot === key
-        );
-        option.disabled = unavailable;
-        timeSlot.add(option);
-      });
-    }
-
-    timeSlot.addEventListener('change', () => {
-      selectedSlot = timeSlot.value ? `${selectedDate}_${timeSlot.value}` : null;
-      updateSelection();
-    });
 
     function updateSelection() {
       confirmButton.disabled = !selectedSlot;
@@ -618,7 +617,6 @@
           return;
         }
         bookedSlots = new Set(result.booked || []);
-        populateTimeSlots();
         renderCalendar();
       };
 
@@ -654,7 +652,6 @@
       bookingPanel.hidden = false;
       selectedSlot = null;
       selectedDate = null;
-      populateTimeSlots();
       updateSelection();
       setWeekTitle();
       loadAvailability();
@@ -670,7 +667,6 @@
       weekStart.setDate(weekStart.getDate() - 7);
       selectedDate = null;
       selectedSlot = null;
-      populateTimeSlots();
       updateSelection();
       setWeekTitle();
       loadAvailability();
@@ -680,7 +676,6 @@
       weekStart.setDate(weekStart.getDate() + 7);
       selectedDate = null;
       selectedSlot = null;
-      populateTimeSlots();
       updateSelection();
       setWeekTitle();
       loadAvailability();
